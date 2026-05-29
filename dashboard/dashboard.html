@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard de caf&eacute; colombiano</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --panel: #181b20;
+      --panel-2: #20242b;
+      --line: #343a44;
+      --text: #f5f1e8;
+      --muted: #c9c0b2;
+      --accent: #d89331;
+      --good: #48b888;
+      --info: #5fa7c8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 18px;
+    }
+
+    h1 { margin: 0; font-size: 2rem; font-weight: 700; }
+    h2 { margin: 0 0 14px; font-size: 1.05rem; }
+
+    .sub { color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+    .chip {
+      background: rgba(216, 147, 49, .14);
+      border: 1px solid rgba(216, 147, 49, .45);
+      color: #f6d99f;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: .95rem;
+      white-space: nowrap;
+    }
+
+    .grid { display: grid; gap: 18px; grid-template-columns: repeat(4, 1fr); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, .2);
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .value { font-size: 1.9rem; font-weight: 700; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: .95rem; margin-top: 4px; line-height: 1.4; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .bars { display: grid; gap: 10px; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 170px) 1fr 42px;
+      align-items: center;
+      gap: 10px;
+      min-height: 24px;
+    }
+
+    .bar-label { color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+    .bar-track { height: 10px; background: #2a3038; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #cf655f); border-radius: 999px; }
+    .bar-value { text-align: right; color: var(--text); font-size: .95rem; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tag {
+      background: rgba(72, 184, 136, .12);
+      border: 1px solid rgba(72, 184, 136, .3);
+      color: #b7efd5;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: .92rem;
+    }
+
+    .answer-list { display: grid; gap: 10px; margin-top: 10px; }
+
+    .answer-item {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .answer-item strong { display: block; font-size: .98rem; color: #f6d99f; margin-bottom: 4px; }
+    .answer-item span { color: var(--text); font-size: .97rem; line-height: 1.45; }
+    .small { font-size: .92rem; color: var(--muted); margin-top: 4px; }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      min-width: 240px;
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .wrap { padding: 18px; }
+      .grid { grid-template-columns: 1fr; }
+      header { align-items: start; flex-direction: column; }
+      .bar-row { grid-template-columns: 1fr; gap: 6px; }
+      .bar-value { text-align: left; }
+      .chip { white-space: normal; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      select { min-width: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <h1>Dashboard de caf&eacute; colombiano</h1>
+        <div class="sub">Resumen r&aacute;pido basado en respuestas de proveedores/roasters. Actualiza el CSV y recarga la p&aacute;gina para cambiar los datos. Version: top 3.</div>
+      </div>
+      <div class="chip">Fuente: cafe_files.csv + cafes/*.csv</div>
+    </header>
+
+    <section class="toolbar" aria-label="Filtros">
+      <label for="cafeFilter" class="label">Cafe</label>
+      <select id="cafeFilter">
+        <option value="all">Todos los cafes</option>
+      </select>
+      <div id="sourceStatus" class="small">Cargando respuestas...</div>
+    </section>
+
+    <section class="grid" aria-label="Indicadores principales">
+      <article class="card">
+        <div class="label">Respuestas</div>
+        <div id="totalResponses" class="value">0</div>
+        <div class="muted">Total de cafes analizados</div>
+      </article>
+      <article class="card">
+        <div class="label">Rango de precio</div>
+        <div id="priceRange" class="value">-</div>
+        <div class="muted">Precio t&iacute;pico pagado por green beans</div>
+      </article>
+      <article class="card">
+        <div class="label">Volumen medio</div>
+        <div id="volumeAvg" class="value">0 kg</div>
+        <div class="muted">Compra mensual habitual</div>
+      </article>
+      <article class="card">
+        <div class="label">Proceso favorito</div>
+        <div id="topProcess" class="value">-</div>
+        <div class="muted">M&aacute;s repetido en el mercado</div>
+      </article>
+    </section>
+
+    <section class="two-col">
+      <article class="card">
+        <h2>Top 3 preferencias</h2>
+        <div id="preferenceBars" class="bars"></div>
+      </article>
+      <article class="card">
+        <h2>Top 3 procesos</h2>
+        <div id="processBars" class="bars"></div>
+      </article>
+    </section>
+
+    <section class="two-col">
+      <article class="card">
+        <h2>Top 3 perfiles colombianos</h2>
+        <div id="profileTags" class="tags"></div>
+      </article>
+      <article class="card">
+        <h2>Top 3 rangos de precio</h2>
+        <div id="priceBars" class="bars"></div>
+      </article>
+    </section>
+
+    <section id="answerSection" class="card" style="margin-top:18px; display:none;">
+      <h2>Resumen por pregunta</h2>
+      <div id="answerList" class="answer-list"></div>
+    </section>
+  </main>
+
+  <script>
+    function parseCSV(text) {
+      const rows = [];
+      let current = '';
+      let row = [];
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          row.push(current.trim());
+          current = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          if (current.trim() !== '' || row.length > 0) {
+            row.push(current.trim());
+            rows.push(row);
+            row = [];
+            current = '';
+          }
+        } else {
+          current += ch;
+        }
+      }
+
+      if (current.trim() !== '' || row.length > 0) {
+        row.push(current.trim());
+        rows.push(row);
+      }
+
+      const [header, ...data] = rows;
+      if (!header) return [];
+
+      return data.map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])));
+    }
+
+    function escapeHTML(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function countMap(items) {
+      const map = {};
+      items.filter(Boolean).forEach(v => { map[v] = (map[v] || 0) + 1; });
+      return map;
+    }
+
+    function normalizeProfileLabel(value) {
+      return String(value)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/\b\w/g, char => char.toUpperCase());
+    }
+
+    function renderBars(containerId, map, accent = 'linear-gradient(90deg, var(--accent), #cf655f)', limit = 3) {
+      const container = document.getElementById(containerId);
+      const entries = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, limit);
+      const total = entries.reduce((sum, [, n]) => sum + n, 0) || 1;
+
+      container.innerHTML = entries.length ? entries.map(([label, value]) => `
+        <div class="bar-row">
+          <div class="bar-label">${escapeHTML(label)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(value / total) * 100}%; background:${accent};"></div></div>
+          <div class="bar-value">${value}</div>
+        </div>
+      `).join('') : '<div class="small">Sin datos para mostrar.</div>';
+    }
+
+    function renderTags(containerId, map, limit = 3) {
+      const container = document.getElementById(containerId);
+      const entries = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, limit);
+
+      container.innerHTML = entries.length
+        ? entries.map(([label, value]) => `<span class="tag">${escapeHTML(label)} (${value})</span>`).join('')
+        : '<div class="small">Sin datos para mostrar.</div>';
+    }
+
+    function parseKg(value) {
+      const matches = String(value).match(/\d+/g);
+      if (!matches) return 0;
+      const values = matches.map(Number);
+      return values.reduce((sum, n) => sum + n, 0) / values.length;
+    }
+
+    function parsePrice(value) {
+      const match = String(value).match(/\$\s*([0-9.]+)\s*[-–]\s*\$?\s*([0-9.]+)/i);
+      if (!match) return null;
+      return { min: parseFloat(match[1]), max: parseFloat(match[2]) };
+    }
+
+    let allRows = [];
+
+    function normalizeRow(row, source) {
+      return {
+        cafe_name: row.cafe_name || source.cafe_name || 'Cafe sin nombre',
+        suburb: row.suburb || source.suburb || '',
+        respondent: row.respondent || '',
+        role: row.role || '',
+        roaster_preference: row.roaster_preference || '',
+        colombian_performance: row.colombian_performance || '',
+        best_profiles: row.best_profiles || '',
+        best_process: row.best_process || '',
+        price_range: row.price_range || '',
+        monthly_volume: row.monthly_volume || '',
+        common_mistakes: row.common_mistakes || '',
+        missing_market: row.missing_market || '',
+        notes: row.notes || '',
+      };
+    }
+
+    function populateCafeFilter(rows) {
+      const filter = document.getElementById('cafeFilter');
+      const cafes = [...new Set(rows.map(r => r.cafe_name))].sort();
+      filter.innerHTML = '<option value="all">Todos los cafes</option>' + cafes
+        .map(cafe => `<option value="${escapeHTML(cafe)}">${escapeHTML(cafe)}</option>`)
+        .join('');
+      filter.addEventListener('change', () => renderDashboard());
+    }
+
+    function selectedRows() {
+      const selected = document.getElementById('cafeFilter').value;
+      return selected === 'all' ? allRows : allRows.filter(r => r.cafe_name === selected);
+    }
+
+    function renderDashboard() {
+      const rows = selectedRows();
+      const selectedCafe = document.getElementById('cafeFilter').value;
+      const total = rows.length;
+
+      const preferenceMap = countMap(rows.map(r => r.roaster_preference || 'Sin dato'));
+      const processMap = countMap(rows.map(r => r.best_process || 'Sin dato'));
+      const profileMap = countMap(rows.flatMap(r => String(r.best_profiles || '').split(',').map(normalizeProfileLabel).filter(Boolean)));
+      const priceMap = countMap(rows.map(r => r.price_range || 'Sin dato'));
+
+      const priceValues = rows.map(r => parsePrice(r.price_range)).filter(Boolean);
+      const avgMin = priceValues.length ? priceValues.reduce((sum, x) => sum + x.min, 0) / priceValues.length : 0;
+      const avgMax = priceValues.length ? priceValues.reduce((sum, x) => sum + x.max, 0) / priceValues.length : 0;
+      const avgPrice = priceValues.length ? `$${avgMin.toFixed(0)}-$${avgMax.toFixed(0)}/kg` : '-';
+
+      const volumeValues = rows.map(r => parseKg(r.monthly_volume)).filter(Boolean);
+      const avgVolume = volumeValues.length ? Math.round(volumeValues.reduce((sum, x) => sum + x, 0) / volumeValues.length) : 0;
+
+      const topProcess = Object.entries(processMap).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+
+      document.getElementById('totalResponses').textContent = total;
+      document.getElementById('priceRange').textContent = avgPrice;
+      document.getElementById('volumeAvg').textContent = `${avgVolume} kg`;
+      document.getElementById('topProcess').textContent = topProcess;
+
+      renderBars('preferenceBars', preferenceMap);
+      renderBars('processBars', processMap);
+      renderTags('profileTags', profileMap);
+      renderBars('priceBars', priceMap, 'linear-gradient(90deg, var(--good), var(--info))');
+
+      const answerSection = document.getElementById('answerSection');
+      if (selectedCafe === 'all') {
+        answerSection.style.display = 'none';
+        document.getElementById('answerList').innerHTML = '';
+        return;
+      }
+
+      answerSection.style.display = 'block';
+      const answerList = document.getElementById('answerList');
+      const answerRows = [
+        { q: '1. &iquest;Que prefiere comprar el roaster: single origin o blend?', key: 'roaster_preference' },
+        { q: '2. &iquest;Como se desempena el cafe colombiano en su negocio?', key: 'colombian_performance' },
+        { q: '3. &iquest;Que perfiles colombianos suelen vender mejor?', key: 'best_profiles' },
+        { q: '4. &iquest;Que proceso funciona mejor en este mercado?', key: 'best_process' },
+        { q: '5. &iquest;Que rango de precios suele pagar por green beans?', key: 'price_range' },
+        { q: '6. &iquest;Cuanto cafe suele comprar a proveedores?', key: 'monthly_volume' },
+        { q: '7. &iquest;Que errores suelen cometer nuevos proveedores?', key: 'common_mistakes' },
+        { q: '8. &iquest;Falta algo en el mercado?', key: 'missing_market' },
+        { q: '9. Notas comerciales', key: 'notes' },
+      ];
+
+      answerList.innerHTML = answerRows.map(item => {
+        const answers = rows.map(r => {
+          const label = `${r.cafe_name}${r.suburb ? ` (${r.suburb})` : ''}`;
+          return `${escapeHTML(label)}: ${escapeHTML(r[item.key] || 'Sin dato')}`;
+        }).join('<br>');
+        return `
+          <article class="answer-item">
+            <strong>${item.q}</strong>
+            <span>${answers || 'Sin datos para mostrar.'}</span>
+          </article>
+        `;
+      }).join('');
+    }
+
+    fetch('cafe_files.csv')
+      .then(r => {
+        if (!r.ok) throw new Error(`CSV request failed: ${r.status}`);
+        return r.text();
+      })
+      .then(text => {
+        const sources = parseCSV(text).filter(source => source.file);
+        return Promise.all(sources.map(source =>
+          fetch(source.file)
+            .then(r => {
+              if (!r.ok) throw new Error(`CSV request failed: ${source.file}`);
+              return r.text();
+            })
+            .then(csv => parseCSV(csv).map(row => normalizeRow(row, source)))
+        ));
+      })
+      .then(groups => {
+        allRows = groups.flat();
+        populateCafeFilter(allRows);
+        document.getElementById('sourceStatus').textContent = `${allRows.length} respuestas cargadas desde CSV.`;
+        renderDashboard();
+      })
+      .catch(err => {
+        const isLocalFile = window.location.protocol === 'file:';
+        const helpText = isLocalFile
+          ? 'Abriste el HTML como archivo local. Ejecuta start_dashboard.bat o abre la pagina desde http://127.0.0.1:8010/dashboard.html.'
+          : `No se pudo leer algun CSV desde esta URL. Detalle: ${escapeHTML(err.message)}`;
+        document.getElementById('sourceStatus').textContent = 'Error cargando archivos CSV.';
+        document.getElementById('answerList').innerHTML = `<div class="answer-item"><strong>Error al cargar los CSV</strong><span>${helpText}</span></div>`;
+        console.error(err);
+      });
+  </script>
+</body>
+</html>
